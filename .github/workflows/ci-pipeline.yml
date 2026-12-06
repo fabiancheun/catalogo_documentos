@@ -1,0 +1,65 @@
+# Nombre del flujo de trabajo
+name: Integración Continua
+
+# Cuándo se activa el pipeline
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Tareas a ejecutar
+jobs:
+  validar-y-probar:
+    name: Validar configuración y servicios
+    runs-on: ubuntu-latest
+
+    steps:
+      # Paso 1: Recuperar el código del repositorio
+      - name: Descargar código del proyecto
+        uses: actions/checkout@v4
+
+      # Paso 2: Instalar Docker y herramientas necesarias
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Paso 3: Validar que el archivo compose.yaml esté bien escrito
+      - name: Validar configuración de Docker Compose
+        run: docker compose config
+
+      # Paso 4: Construir y levantar los servicios en segundo plano
+      - name: Construir e iniciar servicios
+        run: docker compose up -d --build
+
+      # Paso 5: Esperar y verificar que la API responda correctamente
+      - name: Verificar estado de la API
+        run: |
+          echo "Esperando que la API esté disponible..."
+          timeout=30
+          until curl -s http://localhost:5000/health; do
+            sleep 2
+            timeout=$((timeout - 2))
+            if [ $timeout -le 0 ]; then
+              echo "Error: La API no respondió a tiempo"
+              exit 1
+            fi
+          done
+          echo "API funcionando correctamente"
+
+      # Paso 6: Verificar que el endpoint de documentos entregue datos
+      - name: Verificar endpoint de documentos
+        run: |
+          response=$(curl -s http://localhost:5000/api/documentos)
+          if echo "$response" | grep -q "documentos"; then
+            echo "Endpoint de documentos respondiendo correctamente"
+          else
+            echo "Error: El endpoint no devolvió los datos esperados"
+            exit 1
+          fi
+
+      # Paso 7: Simulación de despliegue
+      - name: Simular paso de despliegue
+        run: |
+          echo "Validaciones completadas exitosamente"
+          echo "El entorno está listo para ser desplegado"
+          echo "Despliegue simulado finalizado"

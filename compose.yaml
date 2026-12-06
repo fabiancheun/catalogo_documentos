@@ -1,0 +1,80 @@
+# Nombre del proyecto y versión de formato de Compose
+name: catalogo_documentos
+
+# Definición de los servicios que componen la aplicación
+services:
+
+  # ------------------------------
+  # SERVICIO: Frontend (Nginx)
+  # ------------------------------
+  frontend:
+    # Ruta donde está el Dockerfile para construir esta imagen
+    build: ./frontend
+    
+    # Nombre del contenedor cuando se ejecute
+    container_name: frontend-catalogo
+    
+    # Mapeo: puerto_externo:puerto_interno
+    # El navegador accede al 8080 del equipo, que se conecta al 80 del contenedor
+    ports:
+      - "${FRONTEND_PUERTO:-8080}:80"
+    
+    # Variables de entorno que el contenedor puede leer
+    environment:
+      - API_URL=http://${API_NOMBRE_SERVICIO:-api}:${API_PUERTO:-5000}
+    
+    # Conexión a la red interna que creamos abajo
+    networks:
+      - red_solicitudes
+    
+    # Verifica si el servicio está funcionando correctamente
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80/"]
+      interval: 10s        # Cada cuánto tiempo lo revisa
+      timeout: 5s          # Cuánto tiempo espera por respuesta
+      retries: 3           # Cuántos intentos antes de marcar como fallido
+      start_period: 5s     # Tiempo de espera inicial antes de empezar a revisar
+    
+    # Qué hacer si el servicio se detiene o falla
+    restart: unless-stopped
+    
+    # Este servicio depende de que la API exista primero
+    depends_on:
+      api:
+        condition: service_healthy  # Solo inicia cuando la API está lista
+
+
+  # ------------------------------
+  # SERVICIO: API (Flask)
+  # ------------------------------
+  api:
+    build: ./api
+    container_name: api-catalogo
+    
+    # NO exponemos el puerto 5000 al exterior: solo el frontend necesita acceder
+    # ports: — omitido deliberadamente por seguridad
+    
+    environment:
+      - PORT=${API_PUERTO:-5000}
+    
+    networks:
+      - red_solicitudes
+    
+    # Comprobación de salud específica para la API
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    
+    restart: unless-stopped
+
+
+# ------------------------------
+# RED COMPARTIDA
+# ------------------------------
+networks:
+  red_solicitudes:
+    driver: bridge   # Tipo de red: aísla los servicios del sistema anfitrión
+    name: red_solicitudes
