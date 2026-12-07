@@ -47,7 +47,7 @@ services:
   # SERVICIO: API (Flask)
   # ------------------------------
   api:
-    build: ./api
+    build: ./API
     container_name: api-catalogo
     
     # Puerto expuesto para acceso externo
