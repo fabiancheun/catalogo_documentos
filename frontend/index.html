@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Documentos</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        h1 { color: #2c3e50; text-align: center; }
+        .documento { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .cargando { color: #7f8c8d; font-style: italic; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>Catálogo de Documentos</h1>
+    <div id="contenido" class="cargando">Cargando documentos...</div>
+
+    <script>
+        fetch('http://localhost:5000/api/documentos')
+            .then(respuesta => respuesta.json())
+            .then(datos => {
+                const contenedor = document.getElementById('contenido');
+                contenedor.innerHTML = '';
+                if (datos.documentos && datos.documentos.length > 0) {
+                    datos.documentos.forEach(doc => {
+                        const div = document.createElement('div');
+                        div.className = 'documento';
+                        div.innerHTML = `<strong>${doc.nombre}</strong><br>Tipo: ${doc.tipo}<br>Fecha: ${doc.fecha}`;
+                        contenedor.appendChild(div);
+                    });
+                } else {
+                    contenedor.innerHTML = '<p>No hay documentos disponibles.</p>';
+                }
+            })
+            .catch(error => {
+                document.getElementById('contenido').innerHTML = '<p style="color:red;">Error al cargar los datos.</p>';
+            });
+    </script>
+</body>
+</html>

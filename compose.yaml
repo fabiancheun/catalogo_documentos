@@ -30,18 +30,17 @@ services:
     # Verifica si el servicio está funcionando correctamente
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:80/"]
-      interval: 10s        # Cada cuánto tiempo lo revisa
-      timeout: 5s          # Cuánto tiempo espera por respuesta
-      retries: 3           # Cuántos intentos antes de marcar como fallido
-      start_period: 5s     # Tiempo de espera inicial antes de empezar a revisar
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
     
     # Qué hacer si el servicio se detiene o falla
     restart: unless-stopped
     
     # Este servicio depende de que la API exista primero
     depends_on:
-      api:
-        condition: service_healthy  # Solo inicia cuando la API está lista
+      - api
 
 
   # ------------------------------
@@ -51,8 +50,9 @@ services:
     build: ./api
     container_name: api-catalogo
     
-    # NO exponemos el puerto 5000 al exterior: solo el frontend necesita acceder
-    # ports: — omitido deliberadamente por seguridad
+    # Puerto expuesto para acceso externo
+    ports:
+      - "5000:5000"
     
     environment:
       - PORT=${API_PUERTO:-5000}
@@ -60,14 +60,14 @@ services:
     networks:
       - red_solicitudes
     
-    # Comprobación de salud específica para la API
+    # Comprobación de salud usando Python (disponible en esta imagen)
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    
+      test: ["CMD-SHELL", "python -c \"import urllib.request; r = urllib.request.urlopen('http://localhost:5000/health'); exit(0 if r.status == 200 else 1)\""]
+      interval: 5s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+  
     restart: unless-stopped
 
 
@@ -76,5 +76,5 @@ services:
 # ------------------------------
 networks:
   red_solicitudes:
-    driver: bridge   # Tipo de red: aísla los servicios del sistema anfitrión
+    driver: bridge
     name: red_solicitudes
